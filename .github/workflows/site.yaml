@@ -36,8 +36,9 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
-      - name: Install
-        run: if [ -f package-lock.json ]; then npm ci; else npm install; fi
+          cache: npm
+          cache-dependency-path: site/package-lock.json
+      - run: npm ci
       - run: npm run build
       - run: npx playwright install --with-deps chromium
       - run: npm test
@@ -48,7 +49,6 @@ jobs:
           path: |
             site/dist
             site/screenshots
-            site/package-lock.json
       - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
         if: vars.PAGES_PREVIEW == 'true' && github.ref == 'refs/heads/main'
         with:
