@@ -1,0 +1,93 @@
+<div class="relative w-full max-w-[44rem] justify-self-center" id="maze">
+  <canvas class="block h-auto w-full" id="corn" role="img" aria-label="A small corn maze seen from above"></canvas>
+  <button id="walker" type="button" aria-label="You are here. Drag, or use the arrow keys, to walk the maze."></button>
+  <div class="mt-2.5 flex min-h-12 items-center justify-between gap-4">
+    <span id="say" role="status">Drag the red dot to the barn.</span>
+    <button class="text-link min-h-12 cursor-pointer whitespace-nowrap" id="again" type="button">New maze</button>
+  </div>
+</div>
+<style>
+  #walker { position: absolute; width: 48px; height: 48px; margin: -24px 0 0 -24px; border-radius: 50%; touch-action: none; cursor: grab; }
+  #walker::before { content: ''; position: absolute; inset: 11px; border-radius: 50%; background: var(--color-barn); border: 3px solid #fff; }
+  #walker:active { cursor: grabbing; }
+</style>
+<script is:inline>
+(function(){
+  var N=11,box=document.getElementById('maze'),cv=document.getElementById('corn'),g=cv.getContext('2d'),
+      w=document.getElementById('walker'),say=document.getElementById('say'),
+      D=[[0,-1],[1,0],[0,1],[-1,0]],open,pos,trail,seed=7,done,S,C;
+  function rnd(){seed=(seed*16807)%2147483647;return seed/2147483647}
+  function id(x,y){return y*N+x}
+  function build(){
+    open=[];for(var i=0;i<N*N;i++)open.push([0,0,0,0]);
+    var seen={0:1},st=[[0,0]];
+    while(st.length){
+      var c=st[st.length-1],o=[];
+      D.forEach(function(d,k){var x=c[0]+d[0],y=c[1]+d[1];if(x>=0&&y>=0&&x<N&&y<N&&!seen[id(x,y)])o.push([x,y,k])});
+      if(!o.length){st.pop();continue}
+      var n=o[Math.floor(rnd()*o.length)];
+      open[id(c[0],c[1])][n[2]]=1;open[id(n[0],n[1])][(n[2]+2)%4]=1;seen[id(n[0],n[1])]=1;st.push([n[0],n[1]]);
+    }
+    pos=[0,0];trail=[[0,0]];done=false;say.textContent='Drag the red dot to the barn.';draw();
+  }
+  function mid(a){return (a+.5)*C}
+  function draw(){
+    var W=cv.clientWidth,r=Math.min(window.devicePixelRatio||1,2);S=W;C=W/N;
+    cv.width=cv.height=Math.round(W*r);g.setTransform(r,0,0,r,0,0);
+    g.fillStyle='#1f4a1c';g.fillRect(0,0,W,W);
+    // corn, planted in rows
+    var keep=seed;seed=99;
+    var step=Math.max(6,C/6);
+    for(var y=step/2;y<W;y+=step)for(var x=step/2;x<W;x+=step){
+      g.strokeStyle=['#3c7a2b','#4f9136','#2f6724'][Math.floor(rnd()*3)];g.lineWidth=step*.24;
+      var a=rnd()*3.14,l=step*.42;g.beginPath();
+      for(var q=0;q<2;q++){var b=a+q*1.4;g.moveTo(x-Math.cos(b)*l,y-Math.sin(b)*l);g.lineTo(x+Math.cos(b)*l,y+Math.sin(b)*l)}
+      g.stroke();
+      if(rnd()>.86){g.fillStyle='#ffca2e';g.beginPath();g.arc(x,y,step*.17,0,7);g.fill()}
+    }
+    seed=keep;
+    g.lineCap=g.lineJoin='round';g.strokeStyle='#dcb878';g.lineWidth=C*.5;g.beginPath();
+    for(y=0;y<N;y++)for(x=0;x<N;x++){
+      if(open[id(x,y)][1]){g.moveTo(mid(x),mid(y));g.lineTo(mid(x+1),mid(y))}
+      if(open[id(x,y)][2]){g.moveTo(mid(x),mid(y));g.lineTo(mid(x),mid(y+1))}
+    }
+    g.stroke();
+    g.strokeStyle='#a8281e';g.lineWidth=Math.max(3,C*.1);g.beginPath();
+    trail.forEach(function(p,i){g[i?'lineTo':'moveTo'](mid(p[0]),mid(p[1]))});g.stroke();
+    // barn
+    var bx=mid(N-1),by=mid(N-1),s=C*.36;
+    g.fillStyle='#a8281e';g.strokeStyle='#fff';g.lineWidth=Math.max(2,C*.05);g.beginPath();
+    g.moveTo(bx-s,by+s);g.lineTo(bx-s,by-s*.2);g.lineTo(bx-s*.55,by-s*.85);g.lineTo(bx,by-s*1.15);g.lineTo(bx+s*.55,by-s*.85);g.lineTo(bx+s,by-s*.2);g.lineTo(bx+s,by+s);g.closePath();g.fill();g.stroke();
+    g.strokeRect(bx-s*.38,by+s*.15,s*.76,s*.85);
+    w.style.left=mid(pos[0])+'px';w.style.top=mid(pos[1])+'px';
+  }
+  function go(p){
+    pos=p;var k=-1;trail.forEach(function(t,i){if(k<0&&t[0]===p[0]&&t[1]===p[1])k=i});
+    if(k>=0)trail.length=k+1;else trail.push(p);
+    if(p[0]===N-1&&p[1]===N-1&&!done){done=true;say.textContent='You made it. The real one has miles of paths.'}
+  }
+  function route(tx,ty){
+    var q=[[pos[0],pos[1]]],from={};from[id(pos[0],pos[1])]=-1;
+    while(q.length){var c=q.shift();if(c[0]===tx&&c[1]===ty)break;
+      D.forEach(function(d,k){if(open[id(c[0],c[1])][k]){var n=[c[0]+d[0],c[1]+d[1]];if(!(id(n[0],n[1]) in from)){from[id(n[0],n[1])]=c;q.push(n)}}})}
+    var out=[],e=[tx,ty];while(e!==-1&&!(e[0]===pos[0]&&e[1]===pos[1])){out.unshift(e);e=from[id(e[0],e[1])]}
+    return out;
+  }
+  var held=false;
+  w.addEventListener('pointerdown',function(e){held=true;w.setPointerCapture(e.pointerId)});
+  w.addEventListener('pointermove',function(e){
+    if(!held)return;var b=cv.getBoundingClientRect();
+    var x=Math.floor((e.clientX-b.left)/C),y=Math.floor((e.clientY-b.top)/C);
+    if(x<0||y<0||x>=N||y>=N)return;
+    var r=route(x,y);if(r.length&&r.length<=5){r.forEach(go);draw()}
+  });
+  ['pointerup','pointercancel'].forEach(function(t){w.addEventListener(t,function(){held=false})});
+  w.addEventListener('keydown',function(e){
+    var k=['ArrowUp','ArrowRight','ArrowDown','ArrowLeft'].indexOf(e.key);if(k<0)return;e.preventDefault();
+    if(open[id(pos[0],pos[1])][k]){go([pos[0]+D[k][0],pos[1]+D[k][1]]);draw()}
+  });
+  document.getElementById('again').addEventListener('click',function(){seed=1+Math.floor(Math.random()*1e6);rnd();build()});
+  var last=0;addEventListener('resize',function(){if(cv.clientWidth!==last){last=cv.clientWidth;draw()}});
+  build();
+})();
+</script>
