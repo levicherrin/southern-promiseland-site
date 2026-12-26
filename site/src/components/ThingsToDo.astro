@@ -1,0 +1,16 @@
+---
+import { thingsToDo } from '../data/farm';
+---
+<section class="gutter band bg-sky" id="todo">
+  <h2>Things to do</h2>
+  <div class="mt-9 grid gap-10 md:grid-cols-2 md:gap-x-16 xl:grid-cols-4 xl:gap-x-10">
+    {thingsToDo.map(({ heading, items }) => (
+      <div>
+        <h3 class="border-b-[6px] border-leaf pb-2.5">{heading}</h3>
+        <ul class="mt-2">
+          {items.map(({ name, detail }) => <li class="py-2"><strong class="block">{name}</strong>{detail}</li>)}
+        </ul>
+      </div>
+    ))}
+  </div>
+</section>

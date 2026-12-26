@@ -1,0 +1,19 @@
+---
+import Base from '../layouts/Base.astro';
+import Hero from '../components/Hero.astro';
+import Visit from '../components/Visit.astro';
+import ThingsToDo from '../components/ThingsToDo.astro';
+import Family from '../components/Family.astro';
+import Ask from '../components/Ask.astro';
+import { directionsUrl, farm, phoneUrl } from '../data/farm';
+---
+<Base title={`${farm.name}: corn maze in Kiln, Mississippi`} description="A 10-acre corn maze, hayrides, farm animals and a pumpkin patch in Kiln, Mississippi. Open weekends in the fall.">
+  <a class="sr-only focus:not-sr-only focus:absolute focus:z-10 focus:bg-white focus:px-4 focus:py-2" href="#visit">Skip to hours and prices</a>
+  <Hero />
+  <main><Visit /><ThingsToDo /><Family /><Ask /></main>
+  <footer class="gutter bg-corn pb-28 text-sm text-white md:pb-10">{farm.name}, Kiln, Mississippi</footer>
+  <div class="fixed inset-x-0 bottom-0 z-5 grid grid-cols-2 border-t-[3px] border-ink bg-white pb-[env(safe-area-inset-bottom)] font-bold md:hidden">
+    <a class="grid min-h-13 place-items-center" href={phoneUrl}>Call</a>
+    <a class="grid min-h-13 place-items-center bg-kernel" href={directionsUrl}>Get directions</a>
+  </div>
+</Base>

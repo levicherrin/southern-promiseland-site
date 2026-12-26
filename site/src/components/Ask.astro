@@ -1,0 +1,56 @@
+---
+import { directionsUrl, farm, phoneUrl } from '../data/farm';
+// Set at build time once the contact API exists. Until then nothing is sent.
+const endpoint = import.meta.env.PUBLIC_CONTACT_ENDPOINT ?? '';
+const field = 'w-full rounded border-2 border-white bg-white p-3 font-normal text-ink';
+---
+<section class="on-corn gutter band bg-corn text-white" id="ask">
+  <div class="grid gap-10 md:grid-cols-2 md:gap-16">
+    <div>
+      <h2>Ask the farm</h2>
+      <address class="mt-5 text-xl not-italic">
+        {farm.street}<br />{farm.city}<br />
+        <a class="text-link inline-block py-2" href={phoneUrl}>{farm.phone}</a><br />
+        <a class="text-link inline-block py-2" href={directionsUrl}>Get directions</a>
+      </address>
+    </div>
+    <form class="grid gap-4" id="contact" method="post" data-endpoint={endpoint}>
+      <label class="grid gap-1.5 font-bold">Your name<input class={field} name="name" autocomplete="name" maxlength="100" required /></label>
+      <label class="grid gap-1.5 font-bold">Email<input class={field} name="email" type="email" autocomplete="email" maxlength="200" required /></label>
+      <label class="grid gap-1.5 font-bold">Your question<textarea class={field} name="message" rows="4" maxlength="3000" required></textarea></label>
+      <!-- Honeypot: people never see this, so anything typed here is a bot. -->
+      <div class="hidden" aria-hidden="true"><input name="website" tabindex="-1" autocomplete="off" /></div>
+      <button class="btn justify-self-start">Send question</button>
+      <p class="min-h-7" id="contact-status" role="status"></p>
+    </form>
+  </div>
+</section>
+<script>
+  const form = document.querySelector<HTMLFormElement>('#contact')!;
+  const status = document.querySelector<HTMLElement>('#contact-status')!;
+  form.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    const endpoint = form.dataset.endpoint;
+    if (!endpoint) {
+      status.textContent = 'This is a draft, so nothing was sent.';
+      return;
+    }
+    const button = form.querySelector('button')!;
+    button.disabled = true;
+    status.textContent = 'Sending your question.';
+    try {
+      const response = await fetch(endpoint, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify(Object.fromEntries(new FormData(form))),
+      });
+      if (!response.ok) throw new Error(String(response.status));
+      form.reset();
+      status.textContent = 'Question sent. The farm will reply by email.';
+    } catch {
+      status.textContent = "Your question didn't send. Try again, or call the farm.";
+    } finally {
+      button.disabled = false;
+    }
+  });
+</script>
