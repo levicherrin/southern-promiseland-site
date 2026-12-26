@@ -1,5 +1,7 @@
 # Southern Promiseland Farm website
 
+# [View the preview site](https://levicherrin.github.io/southern-promiseland-site/)
+
 The static site for Southern Promiseland Farm in Kiln, Mississippi. Built with Astro and Tailwind CSS.
 
 ## Update hours, prices or dates
